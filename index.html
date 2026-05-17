@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>腹股沟管 · 四壁两口</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;overflow:hidden;color:#eee}
+#c{width:100vw;height:100vh;display:block}
+#panel{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);padding:8px 12px;border-radius:14px;border:1px solid rgba(255,255,255,0.08);max-width:96vw;z-index:100}
+#cmd{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+#cmd button{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.08);color:#eee;padding:7px 10px;border-radius:9px;cursor:pointer;font-size:12px;white-space:nowrap;touch-action:manipulation;min-height:36px;-webkit-tap-highlight-color:transparent}
+#cmd button:active{background:rgba(255,255,255,0.18);transform:scale(0.95)}
+#cmd button.p{background:#2d6a4f;border-color:#40916c}
+#ir{display:flex;gap:5px;width:100%}
+#ir input{flex:1;padding:8px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.4);color:#eee;font-size:16px;outline:none}
+#ir input:focus{border-color:#4a9eff}
+#ir button{padding:8px 14px;border-radius:9px;border:none;background:#4a9eff;color:#fff;font-size:13px;touch-action:manipulation;min-height:36px}
+#s{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);padding:6px 16px;border-radius:20px;border:1px solid rgba(255,255,255,0.06);font-size:12px;z-index:100;text-align:center;max-width:90vw;line-height:1.4;pointer-events:none}
+#s .h{color:#888;font-size:11px;margin-top:2px;display:block}
+@media(max-width:768px){#panel{padding:6px 8px;gap:3px}#cmd button{font-size:11px;padding:5px 8px;min-height:32px}#s{font-size:11px;top:6px;padding:4px 12px}}
+</style>
+</head>
+<body>
+<div id="s"><span id="st">腹股沟管 · 四壁两口 · 初始模型</span><span class="h" id="sh">鼠标拖拽旋转 · 滚轮缩放</span></div>
+<div id="panel">
+  <div id="cmd">
+    <button onclick="rst()">🔄复位</button>
+    <button onclick="tl()">🏷标注</button>
+  </div>
+  <div id="ir">
+    <input id="ti" placeholder=" 输入指令" />
+    <button onclick="hc(document.getElementById('ti').value)">发送</button>
+  </div>
+</div>
+<div id="c"></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import*as THREE from 'three';
+import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import{CSS2DRenderer,CSS2DObject}from'three/addons/renderers/CSS2DRenderer.js';
+
+const ct=document.getElementById('c'),sc=new THREE.Scene();sc.background=new THREE.Color(0x1a1a2e);
+const cam=new THREE.PerspectiveCamera(30,ct.clientWidth/ct.clientHeight,0.1,100);
+cam.position.set(10,6,12);
+const r=new THREE.WebGLRenderer({antialias:true});
+r.setSize(ct.clientWidth,ct.clientHeight);r.setPixelRatio(Math.min(window.devicePixelRatio,2));
+r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
+ct.appendChild(r.domElement);
+const lr=new CSS2DRenderer();lr.setSize(ct.clientWidth,ct.clientHeight);
+lr.domElement.style.position='absolute';lr.domElement.style.top='0';lr.domElement.style.left='0';
+lr.domElement.style.pointerEvents='none';ct.appendChild(lr.domElement);
+const or=new OrbitControls(cam,r.domElement);
+or.target.set(0,0,0);or.enableDamping=true;or.dampingFactor=0.08;or.minDistance=4;or.maxDistance=20;or.update();
+
+sc.add(new THREE.AmbientLight(0x404060,0.5));
+const kl=new THREE.DirectionalLight(0xffffff,2.5);kl.position.set(8,10,6);sc.add(kl);
+sc.add(new THREE.DirectionalLight(0x88bbff,0.6).position.set(-5,6,-6));
+sc.add(new THREE.DirectionalLight(0xffffff,0.5).position.set(-4,3,8));
+sc.add(new THREE.HemisphereLight(0x4466aa,0x222244,0.4));
+
+const mg=new THREE.Group();sc.add(mg);
+
+// ─── Inguinal Canal - Initial Block Model ───
+// Block dimensions
+const BW=3, BH=2.5, BD=3;
+const C={aponeurosis:0xb0b0b0, oblique:0xd4a373, transversus:0x7a7a7a, fascia:0x95a5a6, cord:0xe8845a, ring:0xe74c3c, ligament:0x5a7a8a};
+
+function bx(clr,w,h,d,x,y,z,op=1){
+  const g=new THREE.BoxGeometry(w,h,d);
+  const m=new THREE.MeshPhysicalMaterial({color:clr,roughness:0.5,metalness:0.0,transparent:op<1,opacity:op,emissive:clr,emissiveIntensity:0.1,clearcoat:0.05});
+  const me=new THREE.Mesh(g,m);me.position.set(x,y,z);return me;
+}
+
+// Main abdominal wall block (semi-transparent)
+mg.add(bx(0x2a2a44,BW,BH,BD,0,0,0,0.15));
+
+// Layers from front (+Z) to back (-Z):
+// 1. External oblique aponeurosis
+const eo=bx(C.aponeurosis,BW,BH,0.15,0,0,BD/2-0.075);
+mg.add(eo);
+// 2. Internal oblique muscle
+const io=bx(C.oblique,BW,BH,0.15,0,0,BD/2-0.3);
+mg.add(io);
+// 3. Transversus abdominis
+const ta=bx(C.transversus,BW,BH,0.15,0,0,-BD/2+0.3);
+mg.add(ta);
+// 4. Transversalis fascia
+const tf=bx(C.fascia,BW,BH,0.12,0,0,-BD/2+0.06);
+mg.add(tf);
+
+// Spermatic cord (tunnel through the layers)
+const cordGeo=new THREE.CylinderGeometry(0.2,0.25,BH,8);
+const cordMat=new THREE.MeshPhysicalMaterial({color:C.cord,roughness:0.6,metalness:0.0,emissive:C.cord,emissiveIntensity:0.1});
+const cord=new THREE.Mesh(cordGeo,cordMat);
+cord.position.set(-0.8,0,0);
+cord.rotation.x=Math.PI/2;
+mg.add(cord);
+
+// Superficial ring (in EO aponeurosis)
+const sr=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.03,8,12),new THREE.MeshBasicMaterial({color:C.ring}));
+sr.position.set(-0.8,0,BD/2-0.1);
+mg.add(sr);
+
+// Deep ring (in TF)
+const dr=new THREE.Mesh(new THREE.TorusGeometry(0.18,0.03,8,12),new THREE.MeshBasicMaterial({color:C.ring}));
+dr.position.set(-0.8,0,-BD/2+0.1);
+mg.add(dr);
+
+// ─── Labels ───
+const LGs=[];
+function lb(t,x,y,z,c='#fff',s='12px'){
+  const d=document.createElement('div');d.textContent=t;
+  d.style.color=c;d.style.fontSize=s;d.style.fontWeight='600';
+  d.style.textShadow='0 2px 6px rgba(0,0,0,0.9)';
+  d.style.background='rgba(0,0,0,0.65)';d.style.padding='3px 10px';
+  d.style.borderRadius='6px';d.style.border='1px solid '+c;
+  d.style.whiteSpace='nowrap';d.style.pointerEvents='none';
+  const l=new CSS2DObject(d);l.position.set(x,y,z);mg.add(l);return l;
+}
+
+lb('腹外斜肌腱膜(前壁)',0,BH/2+0.3,BD/2,'#b0b0b0');
+lb('腹内斜肌(前壁+上壁)',0,BH/2+0.3,BD/2-0.4,'#d4a373');
+lb('腹横肌(上壁)',0,BH/2+0.3,-BD/2+0.4,'#7a7a7a');
+lb('腹横筋膜(后壁)',0,BH/2+0.3,-BD/2,'#95a5a6');
+lb('精索',-0.8,BH/2+0.3,0,'#e8845a');
+lb('浅环(外口)',-0.8,-BH/2-0.3,BD/2-0.1,'#e74c3c');
+lb('深环(内口)',-0.8,-BH/2-0.3,-BD/2+0.1,'#e74c3c');
+lb('腹股沟韧带(下壁)',0,-BH/2-0.3,BD/2-0.2,'#5a7a8a');
+lb('联合腱(后壁内侧)',0,-BH/2-0.3,-BD/2+0.3,'#5a7a8a');
+
+// ─── Commands ───
+const se=document.getElementById('st'),sh=document.getElementById('sh');
+function upd(t,h=''){se.textContent=t;sh.textContent=h||'点击按钮或输入指令'}
+
+window.rst=()=>{cam.position.set(10,6,12);or.target.set(0,0,0);or.update();upd('腹股沟管 · 四壁两口');};
+window.tl=()=>{const v=!LGs[0].visible;LGs.forEach(l=>l.visible=v);upd(v?'标注开':'标注关');};
+window.hc=async function(t){if(!t||!t.trim())return;
+  document.getElementById('ti').value='';const l=t.toLowerCase().trim();
+  const m=[
+    {p:['复位','重置'],f:()=>{rst();}},
+    {p:['前壁'],f:()=>{upd('🔍 前壁：腹外斜肌腱膜(全长) + 腹内斜肌(外侧1/3)');}},
+    {p:['后壁'],f:()=>{upd('🔍 后壁：腹横筋膜(全长) + 联合腱(内侧1/3)。联合腱=腹内斜肌腱膜+腹横肌腱膜融合');}},
+    {p:['上壁'],f:()=>{upd('🔍 上壁：腹内斜肌+腹横肌的弓状下缘(联合腱弓)');}},
+    {p:['下壁','韧带'],f:()=>{upd('🔍 下壁：腹股沟韧带(外侧2/3) + 腔隙韧带(内侧1/3)');}},
+    {p:['浅环','外口'],f:()=>{upd('🔍 浅环(外口)：腹外斜肌腱膜上的三角形裂隙，位于耻骨结节外上方');}},
+    {p:['深环','内口'],f:()=>{upd('🔍 深环(内口)：腹横筋膜上的卵圆形开口，位于腹股沟韧带中点上方1.5cm');}},
+    {p:['精索'],f:()=>{upd('🔍 精索：男性有精索通过，女性有子宫圆韧带通过');}},
+    {p:['讲解','教学'],f:()=>{upd('📖 腹股沟管是腹前外侧壁下部的斜行裂隙，长4-5cm。两口：浅环(外口)+深环(内口)。四壁：前壁(腹外斜肌腱膜)、后壁(腹横筋膜+联合腱)、上壁(腹内斜肌+腹横肌弓状缘)、下壁(腹股沟韧带)。临床：斜疝经深环进入，直疝从Hesselbach三角突出。');}},
+    {p:['临床','疝','三角'],f:()=>{upd('🏥 Hesselbach三角：内侧=腹直肌外侧缘，外侧=腹壁下动脉，下界=腹股沟韧带。直疝在此突出，不进入阴囊。斜疝经深环→腹股沟管→浅环→阴囊。');}},
+  ];
+  for(const e of m)for(const p of e.p)if(l.includes(p)){e.f();return}
+  upd('🤔 试试: 前壁/后壁/上壁/下壁/浅环/深环/精索/讲解/临床');
+};
+document.getElementById('ti').addEventListener('keydown',e=>{if(e.key==='Enter')hc(e.target.value)});
+window.addEventListener('resize',()=>{const w=ct.clientWidth,h=ct.clientHeight;cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h);lr.setSize(w,h)});
+function loop(){requestAnimationFrame(loop);or.update();r.render(sc,cam);lr.render(sc,cam)}loop();
+upd('腹股沟管 · 四壁两口 · 初始模型');
+</script>
+</body>
+</html>
